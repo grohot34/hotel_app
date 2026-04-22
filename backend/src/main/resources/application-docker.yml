@@ -1,0 +1,48 @@
+# Профиль для запуска в Docker (за reverse proxy: nginx и т.п.)
+server:
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        same-site: lax
+        name: JSESSIONID
+
+spring:
+  main:
+    banner-mode: "off"
+  # flyway: см. FlywayRepairConfig (профиль docker) — repair перед migrate при расхождении checksum
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5433/hotel_app}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        default_batch_fetch_size: 32
+
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:redpanda:9092}
+
+# Иначе при неверном пароле Gmail весь /actuator/health = DOWN и контейнер «unhealthy»
+management:
+  health:
+    mail:
+      enabled: false
+
+# Меньше шума в консоли контейнера (без DEBUG SQL и TRACE биндеров)
+logging:
+  level:
+    root: WARN
+    ru.ris.hotelapp: INFO
+    org.springframework.web: WARN
+    org.springframework.security: WARN
+    org.hibernate: WARN
+    org.hibernate.orm.jdbc.bind: WARN

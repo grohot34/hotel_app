@@ -1,0 +1,111 @@
+spring:
+  application:
+    name: hotel-app-backend
+
+  datasource:
+    url: jdbc:postgresql://localhost:5433/hotel_app
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+        default_batch_fetch_size: 32
+    show-sql: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+  cache:
+    type: redis
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:19092}
+    consumer:
+      group-id: hotel-notification-dispatch
+    listener:
+      missing-topics-fatal: false
+
+  # Хост/логин/пароль только из окружения (SPRING_MAIL_*), иначе JavaMailSender не поднимается.
+  # Ниже — типовые опции для Gmail и большинства провайдеров на порту 587.
+  mail:
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            # Только из окружения / .env (см. .env.example). В репозитории дефолтов с секретами нет.
+            client-id: ${GOOGLE_CLIENT_ID:}
+            client-secret: ${GOOGLE_CLIENT_SECRET:}
+            scope:
+              - openid
+              - profile
+              - email
+        provider:
+          google:
+            issuer-uri: https://accounts.google.com
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: when_authorized
+
+app:
+  # URL фронтенда (редирект после Google OAuth и Stripe Checkout)
+  frontend-url: ${APP_FRONTEND_URL:http://localhost:5173}
+  # От кого слать письма — задайте APP_MAIL_FROM в .env / окружении (иначе spring.mail.username)
+  mail:
+    from: ${APP_MAIL_FROM:}
+  # Web Push (VAPID). Задайте APP_VAPID_* в окружении; пустые ключи — push отключён.
+  push:
+    vapid:
+      public-key: ${APP_VAPID_PUBLIC_KEY:}
+      private-key: ${APP_VAPID_PRIVATE_KEY:}
+      subject: ${APP_VAPID_SUBJECT:mailto:noreply@localhost}
+  kafka:
+    topic:
+      order-notifications: hotel.order.notifications
+
+stripe:
+  secret-key: ${STRIPE_SECRET_KEY:}
+  webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+  # Код валюты Stripe (usd для тестовых ключей, byn — если доступно в аккаунте)
+  currency: byn
+
+security:
+  jwt:
+    # Секрет должен быть достаточно длинной base64-строкой; для продакшена поменяй
+    secret: c3VwZXItc2VjcmV0LXN1cGVyLXNlY3JldC1zdXBlci1zZWNyZXQ=
+    access-token-validity-ms: 3600000
+
+logging:
+  level:
+    root: INFO
+    org.springframework.web: INFO
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+

@@ -1,0 +1,99 @@
+<mxfile host="app.diagrams.net" modified="2026-04-21T12:00:00.000Z" agent="SmartRoom-docs" version="22.1.0" etag="idef0-smartroom" type="device">
+  <diagram id="A0-context" name="A-0 Контекст (SmartRoom)">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t_title" value="&lt;b&gt;IDEF0. Контекстная диаграмма A-0&lt;/b&gt;&lt;br&gt;Система: SmartRoom — web-поддержка сервисов гостя отеля" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=14;" parent="1" vertex="1">
+          <mxGeometry x="40" y="30" width="520" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="fn_main" value="&lt;b&gt;A0&lt;/b&gt;&lt;br&gt;Обеспечить цифровую поддержку&#xa;сервисов гостя отеля (SmartRoom)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontSize=12;align=center;" parent="1" vertex="1">
+          <mxGeometry x="440" y="320" width="280" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="in_left" value="&lt;b&gt;Вход (Input)&lt;/b&gt;&lt;br&gt;Запросы гостя: заказ услуг, оплата,&#xa;обращения в поддержку; данные&#xa;регистрации/авторизации" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontSize=11;align=center;" parent="1" vertex="1">
+          <mxGeometry x="80" y="330" width="200" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e_in" style="endArrow=block;html=1;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endFill=1;" parent="1" source="in_left" target="fn_main" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ctl_top" value="&lt;b&gt;Управление (Control)&lt;/b&gt;&lt;br&gt;Политика ИБ (JWT, роли);&#xa;бизнес-правила статусов заказа;&#xa;требования Stripe / OAuth2" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=11;align=center;" parent="1" vertex="1">
+          <mxGeometry x="420" y="140" width="320" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e_ctl" style="endArrow=block;html=1;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;endFill=1;" parent="1" source="ctl_top" target="fn_main" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="out_right" value="&lt;b&gt;Выход (Output)&lt;/b&gt;&lt;br&gt;Статусы заказов и платежей;&#xa;уведомления гостю; актуальный&#xa;каталог; сводки администратору" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontSize=11;align=center;" parent="1" vertex="1">
+          <mxGeometry x="880" y="330" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e_out" style="endArrow=block;html=1;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endFill=1;" parent="1" source="fn_main" target="out_right" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mec_bot" value="&lt;b&gt;Механизм (Mechanism)&lt;/b&gt;&lt;br&gt;Гость, администратор; React+TS;&#xa;Spring Boot; PostgreSQL; Redis;&#xa;Kafka; Docker; Stripe; Google" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;fontSize=11;align=center;" parent="1" vertex="1">
+          <mxGeometry x="400" y="500" width="360" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="e_mec" style="endArrow=block;html=1;strokeWidth=2;exitX=0.5;exitY=0;entryX=0.5;entryY=1;dashed=1;dashPattern=8 8;endFill=1;" parent="1" source="mec_bot" target="fn_main" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="note1" value="Стрелки: слева — вход, сверху — управление, справа — выход, снизу — механизм (ICOM по IDEF0)." style="shape=note;whiteSpace=wrap;html=1;size=16;fillColor=#FFFFCC;strokeColor=#FF9900;fontSize=11;align=left;" parent="1" vertex="1">
+          <mxGeometry x="80" y="620" width="360" height="70" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="A0-decomp" name="A0 Декомпозиция (A1–A7)">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="h1" value="&lt;b&gt;IDEF0. Декомпозиция контекста A0&lt;/b&gt;&lt;br&gt;Функции поддержки SmartRoom (по главе 2 пояснительной записки)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontSize=14;" parent="1" vertex="1">
+          <mxGeometry x="40" y="20" width="700" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="A1" value="&lt;b&gt;A1&lt;/b&gt;&lt;br&gt;Управлять доступом&#xa;пользователей" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontSize=11;align=center;" parent="1" vertex="1">
+          <mxGeometry x="60" y="200" width="130" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="A2" value="&lt;b&gt;A2&lt;/b&gt;&lt;br&gt;Вести каталог&#xa;услуг" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontSize=11;align=center;" parent="1" vertex="1">
+          <mxGeometry x="230" y="200" width="130" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="A3" value="&lt;b&gt;A3&lt;/b&gt;&lt;br&gt;Оформлять и&#xa;сопровождать заказы" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontSize=11;align=center;" parent="1" vertex="1">
+          <mxGeometry x="400" y="200" width="150" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="A4" value="&lt;b&gt;A4&lt;/b&gt;&lt;br&gt;Обеспечивать&#xa;приём оплаты (Stripe)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=11;align=center;" parent="1" vertex="1">
+          <mxGeometry x="590" y="200" width="150" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="A5" value="&lt;b&gt;A5&lt;/b&gt;&lt;br&gt;Информировать гостя&#xa;о событиях (Kafka)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontSize=11;align=center;" parent="1" vertex="1">
+          <mxGeometry x="780" y="200" width="160" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="A6" value="&lt;b&gt;A6&lt;/b&gt;&lt;br&gt;Обрабатывать&#xa;обращения гостя" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontSize=11;align=center;" parent="1" vertex="1">
+          <mxGeometry x="980" y="200" width="150" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="A7" value="&lt;b&gt;A7&lt;/b&gt;&lt;br&gt;Администрировать&#xa;объект размещения" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=11;align=center;" parent="1" vertex="1">
+          <mxGeometry x="1170" y="200" width="160" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="f12" style="endArrow=block;html=1;strokeWidth=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endFill=1;" parent="1" source="A1" target="A2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f23" style="endArrow=block;html=1;strokeWidth=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endFill=1;" parent="1" source="A2" target="A3" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f34" style="endArrow=block;html=1;strokeWidth=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endFill=1;" parent="1" source="A3" target="A4" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f45" style="endArrow=block;html=1;strokeWidth=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endFill=1;" parent="1" source="A4" target="A5" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f56" style="endArrow=block;html=1;strokeWidth=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endFill=1;" parent="1" source="A5" target="A6" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="f67" style="endArrow=block;html=1;strokeWidth=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endFill=1;" parent="1" source="A6" target="A7" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lbl_flow" value="Основной сквозной поток данных/событий (упрощённо): доступ → каталог → заказ → оплата → уведомления; A6/A7 — параллельные контуры поддержки и администрирования." style="text;html=1;strokeColor=none;fillColor=none;fontSize=11;align=left;fontStyle=2" parent="1" vertex="1">
+          <mxGeometry x="60" y="320" width="1240" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="note2" value="Для BPwin / ERwin Process Modeler: перенесите блоки A1–A7 вручную по образцу или откройте этот файл в diagrams.net и экспортируйте в PNG для вставки в записку. Нативный .bp1 из репозитория сгенерировать нельзя (закрытый формат)." style="shape=note;whiteSpace=wrap;html=1;size=16;fillColor=#FFFFCC;strokeColor=#FF9900;fontSize=11;align=left;" parent="1" vertex="1">
+          <mxGeometry x="60" y="400" width="520" height="100" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

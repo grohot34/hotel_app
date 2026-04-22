@@ -1,0 +1,333 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Definitions_SmartRoom"
+                  targetNamespace="http://ris.bsuir/smartroom"
+                  exporter="Cursor"
+                  exporterVersion="2.0">
+  <bpmn:process id="Process_OrderPayFull" name="Оформление, оплата и отмена заказа услуг (SmartRoom)" isExecutable="true">
+    <bpmn:documentation>Модель согласована с OrderService, PaymentService: CREATED→оплата/отмена; PAID/COMPLETED не отменяются гостем; Stripe cancelUrl; подтверждение оплаты — webhook и/или POST /payments/confirm-session.</bpmn:documentation>
+
+    <bpmn:startEvent id="StartEvent_1" name="Старт сценария гостя"/>
+
+    <bpmn:userTask id="UserTask_Login" name="Вход в систему (JWT / OAuth2)"/>
+    <bpmn:userTask id="UserTask_Catalog" name="Просмотр каталога услуг"/>
+    <bpmn:userTask id="UserTask_Cart" name="Формирование корзины"/>
+    <bpmn:serviceTask id="ServiceTask_CreateOrder" name="Создание заказа (API), статус CREATED"/>
+
+    <bpmn:exclusiveGateway id="Gateway_OrderValid" name="Заказ создан? (номер гостя, позиции)"/>
+    <bpmn:userTask id="UserTask_FixGuestRoom" name="Устранение ошибки (привязка гостя к номеру, корзина)"/>
+    <bpmn:exclusiveGateway id="Gateway_AfterFix" name="Повторить оформление?"/>
+
+    <bpmn:exclusiveGateway id="Gateway_ActionCreated" name="Действие с заказом CREATED"/>
+
+    <bpmn:serviceTask id="ServiceTask_CreateCheckout" name="Создание Stripe Checkout Session"/>
+    <bpmn:exclusiveGateway id="Gateway_CheckoutOk" name="Сессия оплаты создана?"/>
+
+    <bpmn:userTask id="UserTask_CheckoutInitError" name="Показ ошибки (Stripe не настроен / сбой API)"/>
+    <bpmn:exclusiveGateway id="Gateway_RetryCheckout" name="Повторить создание сессии?"/>
+
+    <bpmn:userTask id="UserTask_PayInStripe" name="Оплата во внешнем Stripe Checkout"/>
+    <bpmn:exclusiveGateway id="Gateway_AfterStripe" name="Итог на стороне гостя"/>
+
+    <bpmn:userTask id="UserTask_ReturnFromStripe" name="Возврат из Stripe без оплаты (cancel URL → список заказов)"/>
+    <bpmn:exclusiveGateway id="Gateway_CancelAfterAbandon" name="Отменить заказ в приложении?"/>
+
+    <bpmn:serviceTask id="ServiceTask_ConfirmPayment" name="Подтверждение оплаты: webhook и/или confirm-session (PAID)"/>
+    <bpmn:exclusiveGateway id="Gateway_ConfirmOk" name="Оплата подтверждена корректно?"/>
+
+    <bpmn:userTask id="UserTask_PaymentConfirmError" name="Показ ошибки (сессия, подпись, payment_status≠paid)"/>
+
+    <bpmn:serviceTask id="ServiceTask_NotifyPaid" name="Уведомление: заказ оплачен (Kafka / каналы приложения)"/>
+
+    <bpmn:serviceTask id="ServiceTask_CancelOrder" name="Отмена заказа (API), статус CANCELLED"/>
+    <bpmn:serviceTask id="ServiceTask_NotifyCancelled" name="Уведомление: заказ отменён"/>
+
+    <bpmn:endEvent id="End_Success" name="Заказ оплачен"/>
+    <bpmn:endEvent id="End_Cancelled" name="Заказ отменён"/>
+    <bpmn:endEvent id="End_StillCreated" name="Заказ CREATED, оплата не завершена"/>
+    <bpmn:endEvent id="End_ValidationFailed" name="Ошибка данных, заказ не создан"/>
+    <bpmn:endEvent id="End_CheckoutFailed" name="Оплата не инициирована"/>
+    <bpmn:endEvent id="End_ConfirmFailed" name="Оплата не подтверждена"/>
+
+    <!-- основной поток -->
+    <bpmn:sequenceFlow id="F01" sourceRef="StartEvent_1" targetRef="UserTask_Login"/>
+    <bpmn:sequenceFlow id="F02" sourceRef="UserTask_Login" targetRef="UserTask_Catalog"/>
+    <bpmn:sequenceFlow id="F03" sourceRef="UserTask_Catalog" targetRef="UserTask_Cart"/>
+    <bpmn:sequenceFlow id="F04" sourceRef="UserTask_Cart" targetRef="ServiceTask_CreateOrder"/>
+    <bpmn:sequenceFlow id="F05" sourceRef="ServiceTask_CreateOrder" targetRef="Gateway_OrderValid"/>
+
+    <bpmn:sequenceFlow id="F06a" name="Нет" sourceRef="Gateway_OrderValid" targetRef="UserTask_FixGuestRoom"/>
+    <bpmn:sequenceFlow id="F06b" name="Да" sourceRef="Gateway_OrderValid" targetRef="Gateway_ActionCreated"/>
+
+    <bpmn:sequenceFlow id="F06c" sourceRef="UserTask_FixGuestRoom" targetRef="Gateway_AfterFix"/>
+    <bpmn:sequenceFlow id="F07" name="Да" sourceRef="Gateway_AfterFix" targetRef="UserTask_Cart"/>
+
+    <bpmn:sequenceFlow id="F08a" name="Отменить заказ" sourceRef="Gateway_ActionCreated" targetRef="ServiceTask_CancelOrder"/>
+    <bpmn:sequenceFlow id="F08b" name="Оплатить" sourceRef="Gateway_ActionCreated" targetRef="ServiceTask_CreateCheckout"/>
+
+    <bpmn:sequenceFlow id="F09" sourceRef="ServiceTask_CreateCheckout" targetRef="Gateway_CheckoutOk"/>
+
+    <bpmn:sequenceFlow id="F10a" name="Нет" sourceRef="Gateway_CheckoutOk" targetRef="UserTask_CheckoutInitError"/>
+    <bpmn:sequenceFlow id="F10b" name="Да" sourceRef="Gateway_CheckoutOk" targetRef="UserTask_PayInStripe"/>
+
+    <bpmn:sequenceFlow id="F11" sourceRef="UserTask_CheckoutInitError" targetRef="Gateway_RetryCheckout"/>
+    <bpmn:sequenceFlow id="F12a" name="Повторить" sourceRef="Gateway_RetryCheckout" targetRef="ServiceTask_CreateCheckout"/>
+    <bpmn:sequenceFlow id="F12b" name="Прекратить" sourceRef="Gateway_RetryCheckout" targetRef="End_CheckoutFailed"/>
+
+    <bpmn:sequenceFlow id="F13" sourceRef="UserTask_PayInStripe" targetRef="Gateway_AfterStripe"/>
+
+    <bpmn:sequenceFlow id="F14a" name="Оплачено" sourceRef="Gateway_AfterStripe" targetRef="ServiceTask_ConfirmPayment"/>
+    <bpmn:sequenceFlow id="F14b" name="Ушёл без оплаты" sourceRef="Gateway_AfterStripe" targetRef="UserTask_ReturnFromStripe"/>
+
+    <bpmn:sequenceFlow id="F15" sourceRef="UserTask_ReturnFromStripe" targetRef="Gateway_CancelAfterAbandon"/>
+
+    <bpmn:sequenceFlow id="F16a" name="Да" sourceRef="Gateway_CancelAfterAbandon" targetRef="ServiceTask_CancelOrder"/>
+    <bpmn:sequenceFlow id="F16b" name="Нет" sourceRef="Gateway_CancelAfterAbandon" targetRef="End_StillCreated"/>
+
+    <bpmn:sequenceFlow id="F17" sourceRef="ServiceTask_ConfirmPayment" targetRef="Gateway_ConfirmOk"/>
+
+    <bpmn:sequenceFlow id="F18a" name="Да" sourceRef="Gateway_ConfirmOk" targetRef="ServiceTask_NotifyPaid"/>
+    <bpmn:sequenceFlow id="F18b" name="Нет" sourceRef="Gateway_ConfirmOk" targetRef="UserTask_PaymentConfirmError"/>
+
+    <bpmn:sequenceFlow id="F19" sourceRef="ServiceTask_NotifyPaid" targetRef="End_Success"/>
+
+    <bpmn:sequenceFlow id="F20" sourceRef="UserTask_PaymentConfirmError" targetRef="End_ConfirmFailed"/>
+
+    <bpmn:sequenceFlow id="F21" sourceRef="ServiceTask_CancelOrder" targetRef="ServiceTask_NotifyCancelled"/>
+    <bpmn:sequenceFlow id="F22" sourceRef="ServiceTask_NotifyCancelled" targetRef="End_Cancelled"/>
+
+    <bpmn:sequenceFlow id="F23" name="Нет" sourceRef="Gateway_AfterFix" targetRef="End_ValidationFailed"/>
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_OrderPayFull">
+      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
+        <dc:Bounds x="132" y="262" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="UserTask_Login_di" bpmnElement="UserTask_Login">
+        <dc:Bounds x="210" y="240" width="110" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="UserTask_Catalog_di" bpmnElement="UserTask_Catalog">
+        <dc:Bounds x="360" y="240" width="120" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="UserTask_Cart_di" bpmnElement="UserTask_Cart">
+        <dc:Bounds x="520" y="240" width="110" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ServiceTask_CreateOrder_di" bpmnElement="ServiceTask_CreateOrder">
+        <dc:Bounds x="670" y="240" width="150" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_OrderValid_di" bpmnElement="Gateway_OrderValid" isMarkerVisible="true">
+        <dc:Bounds x="860" y="255" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="UserTask_FixGuestRoom_di" bpmnElement="UserTask_FixGuestRoom">
+        <dc:Bounds x="810" y="380" width="150" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_AfterFix_di" bpmnElement="Gateway_AfterFix" isMarkerVisible="true">
+        <dc:Bounds x="860" y="500" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_ValidationFailed_di" bpmnElement="End_ValidationFailed">
+        <dc:Bounds x="1020" y="492" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_ActionCreated_di" bpmnElement="Gateway_ActionCreated" isMarkerVisible="true">
+        <dc:Bounds x="960" y="255" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ServiceTask_CreateCheckout_di" bpmnElement="ServiceTask_CreateCheckout">
+        <dc:Bounds x="1060" y="240" width="160" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_CheckoutOk_di" bpmnElement="Gateway_CheckoutOk" isMarkerVisible="true">
+        <dc:Bounds x="1260" y="255" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="UserTask_CheckoutInitError_di" bpmnElement="UserTask_CheckoutInitError">
+        <dc:Bounds x="1210" y="380" width="150" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_RetryCheckout_di" bpmnElement="Gateway_RetryCheckout" isMarkerVisible="true">
+        <dc:Bounds x="1390" y="395" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_CheckoutFailed_di" bpmnElement="End_CheckoutFailed">
+        <dc:Bounds x="1500" y="492" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="UserTask_PayInStripe_di" bpmnElement="UserTask_PayInStripe">
+        <dc:Bounds x="1360" y="240" width="150" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_AfterStripe_di" bpmnElement="Gateway_AfterStripe" isMarkerVisible="true">
+        <dc:Bounds x="1550" y="255" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ServiceTask_ConfirmPayment_di" bpmnElement="ServiceTask_ConfirmPayment">
+        <dc:Bounds x="1640" y="120" width="200" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_ConfirmOk_di" bpmnElement="Gateway_ConfirmOk" isMarkerVisible="true">
+        <dc:Bounds x="1880" y="135" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="UserTask_PaymentConfirmError_di" bpmnElement="UserTask_PaymentConfirmError">
+        <dc:Bounds x="1830" y="260" width="170" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ServiceTask_NotifyPaid_di" bpmnElement="ServiceTask_NotifyPaid">
+        <dc:Bounds x="1980" y="120" width="150" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Success_di" bpmnElement="End_Success">
+        <dc:Bounds x="2182" y="142" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_ConfirmFailed_di" bpmnElement="End_ConfirmFailed">
+        <dc:Bounds x="2182" y="282" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="UserTask_ReturnFromStripe_di" bpmnElement="UserTask_ReturnFromStripe">
+        <dc:Bounds x="1640" y="380" width="200" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_CancelAfterAbandon_di" bpmnElement="Gateway_CancelAfterAbandon" isMarkerVisible="true">
+        <dc:Bounds x="1880" y="395" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ServiceTask_CancelOrder_di" bpmnElement="ServiceTask_CancelOrder">
+        <dc:Bounds x="960" y="520" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ServiceTask_NotifyCancelled_di" bpmnElement="ServiceTask_NotifyCancelled">
+        <dc:Bounds x="1140" y="520" width="170" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Cancelled_di" bpmnElement="End_Cancelled">
+        <dc:Bounds x="1352" y="542" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_StillCreated_di" bpmnElement="End_StillCreated">
+        <dc:Bounds x="1982" y="542" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="F01_di" bpmnElement="F01">
+        <di:waypoint x="168" y="280"/>
+        <di:waypoint x="210" y="280"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F02_di" bpmnElement="F02">
+        <di:waypoint x="320" y="280"/>
+        <di:waypoint x="360" y="280"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F03_di" bpmnElement="F03">
+        <di:waypoint x="480" y="280"/>
+        <di:waypoint x="520" y="280"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F04_di" bpmnElement="F04">
+        <di:waypoint x="630" y="280"/>
+        <di:waypoint x="670" y="280"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F05_di" bpmnElement="F05">
+        <di:waypoint x="820" y="280"/>
+        <di:waypoint x="860" y="280"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F06a_di" bpmnElement="F06a">
+        <di:waypoint x="885" y="305"/>
+        <di:waypoint x="885" y="380"/>
+        <di:waypoint x="810" y="380"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F06c_di" bpmnElement="F06c">
+        <di:waypoint x="885" y="460"/>
+        <di:waypoint x="885" y="525"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F06b_di" bpmnElement="F06b">
+        <di:waypoint x="910" y="280"/>
+        <di:waypoint x="960" y="280"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F07_di" bpmnElement="F07">
+        <di:waypoint x="860" y="525"/>
+        <di:waypoint x="575" y="525"/>
+        <di:waypoint x="575" y="320"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F23_di" bpmnElement="F23">
+        <di:waypoint x="910" y="550"/>
+        <di:waypoint x="1000" y="550"/>
+        <di:waypoint x="1020" y="510"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F08a_di" bpmnElement="F08a">
+        <di:waypoint x="985" y="305"/>
+        <di:waypoint x="985" y="560"/>
+        <di:waypoint x="960" y="560"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F08b_di" bpmnElement="F08b">
+        <di:waypoint x="1010" y="280"/>
+        <di:waypoint x="1060" y="280"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F09_di" bpmnElement="F09">
+        <di:waypoint x="1220" y="280"/>
+        <di:waypoint x="1260" y="280"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F10a_di" bpmnElement="F10a">
+        <di:waypoint x="1285" y="305"/>
+        <di:waypoint x="1285" y="420"/>
+        <di:waypoint x="1360" y="420"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F10b_di" bpmnElement="F10b">
+        <di:waypoint x="1310" y="280"/>
+        <di:waypoint x="1360" y="280"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F11_di" bpmnElement="F11">
+        <di:waypoint x="1360" y="460"/>
+        <di:waypoint x="1415" y="460"/>
+        <di:waypoint x="1415" y="445"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F12a_di" bpmnElement="F12a">
+        <di:waypoint x="1415" y="395"/>
+        <di:waypoint x="1415" y="200"/>
+        <di:waypoint x="1140" y="200"/>
+        <di:waypoint x="1140" y="240"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F12b_di" bpmnElement="F12b">
+        <di:waypoint x="1440" y="420"/>
+        <di:waypoint x="1500" y="510"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F13_di" bpmnElement="F13">
+        <di:waypoint x="1510" y="280"/>
+        <di:waypoint x="1550" y="280"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F14a_di" bpmnElement="F14a">
+        <di:waypoint x="1575" y="255"/>
+        <di:waypoint x="1575" y="160"/>
+        <di:waypoint x="1640" y="160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F14b_di" bpmnElement="F14b">
+        <di:waypoint x="1575" y="305"/>
+        <di:waypoint x="1575" y="420"/>
+        <di:waypoint x="1740" y="420"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F15_di" bpmnElement="F15">
+        <di:waypoint x="1840" y="460"/>
+        <di:waypoint x="1905" y="460"/>
+        <di:waypoint x="1905" y="445"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F16a_di" bpmnElement="F16a">
+        <di:waypoint x="1880" y="420"/>
+        <di:waypoint x="1030" y="420"/>
+        <di:waypoint x="1030" y="560"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F16b_di" bpmnElement="F16b">
+        <di:waypoint x="1930" y="420"/>
+        <di:waypoint x="1982" y="542"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F17_di" bpmnElement="F17">
+        <di:waypoint x="1840" y="160"/>
+        <di:waypoint x="1880" y="160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F18a_di" bpmnElement="F18a">
+        <di:waypoint x="1930" y="160"/>
+        <di:waypoint x="1980" y="160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F18b_di" bpmnElement="F18b">
+        <di:waypoint x="1905" y="185"/>
+        <di:waypoint x="1905" y="300"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F19_di" bpmnElement="F19">
+        <di:waypoint x="2130" y="160"/>
+        <di:waypoint x="2182" y="160"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F20_di" bpmnElement="F20">
+        <di:waypoint x="2000" y="340"/>
+        <di:waypoint x="2182" y="300"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F21_di" bpmnElement="F21">
+        <di:waypoint x="1100" y="560"/>
+        <di:waypoint x="1140" y="560"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F22_di" bpmnElement="F22">
+        <di:waypoint x="1310" y="560"/>
+        <di:waypoint x="1352" y="560"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
